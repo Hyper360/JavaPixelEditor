@@ -137,7 +137,19 @@ public class PixelEditorApplication extends Application {
     lineButton.setOnAction(event ->
       pixelCanvas.setEditingTool(PixelCanvas.EditingTool.LINE));
 
-    return new ToolBar(pencilButton, bucketFillButton, lineButton);
+    ToggleButton lightenButton = new ToggleButton("Lighten");
+    lightenButton.setToggleGroup(editingTools);
+    lightenButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.LIGHTEN));
+
+    ToggleButton darkenButton = new ToggleButton("Darken");
+    darkenButton.setToggleGroup(editingTools);
+    darkenButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.DARKEN));
+
+
+    return new ToolBar(pencilButton, bucketFillButton, lineButton,
+        lightenButton, darkenButton);
   }
 
   // ===== FILE HANDLERS =====
