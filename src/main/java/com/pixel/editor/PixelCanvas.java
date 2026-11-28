@@ -91,10 +91,6 @@ class PixelCanvas extends Canvas {
     render();
   }
 
-  public EditingTool getEditingTool() {
-    return editingTool;
-  }
-
 
   // ===== SAVE/LOAD METHODS =====
 
