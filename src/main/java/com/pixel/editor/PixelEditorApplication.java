@@ -148,8 +148,30 @@ public class PixelEditorApplication extends Application {
         pixelCanvas.setEditingTool(PixelCanvas.EditingTool.DARKEN));
 
 
+    ToggleButton rectangleButton = new ToggleButton("Rectangle");
+    rectangleButton.setToggleGroup(editingTools);
+    rectangleButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.RECTANGLE));
+
+    ToggleButton circleButton = new ToggleButton("Circle");
+    circleButton.setToggleGroup(editingTools);
+    circleButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.CIRCLE));
+
+    ToggleButton eyedropperButton = new ToggleButton("Eyedropper");
+    eyedropperButton.setToggleGroup(editingTools);
+    eyedropperButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.EYEDROPPER));
+
+    editingTools.selectedToggleProperty().addListener((observable, previous, selected) -> {
+      if (selected == null) {
+        editingTools.selectToggle(previous);
+      }
+      pixelCanvas.requestFocus();
+    });
+
     return new ToolBar(pencilButton, bucketFillButton, lineButton,
-        lightenButton, darkenButton);
+        lightenButton, darkenButton, rectangleButton, circleButton, eyedropperButton);
   }
 
   // ===== FILE HANDLERS =====
