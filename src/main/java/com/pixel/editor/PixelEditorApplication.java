@@ -4,7 +4,11 @@ import java.io.File;
 
 import javafx.application.Application;
 import javafx.event.ActionEvent;
+import javafx.geometry.Insets;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
@@ -13,6 +17,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.ToolBar;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
@@ -23,6 +28,7 @@ public class PixelEditorApplication extends Application {
   private PixelCanvas pixelCanvas;
   private ColorPicker colorPicker;
   private Stage primaryStage;
+  private ListView<String> layerList;
 
 
   @Override
@@ -38,6 +44,7 @@ public class PixelEditorApplication extends Application {
 
     BorderPane root = new BorderPane();
     root.setTop(new VBox(menuBar, createToolBar()));
+    root.setLeft(createLayerPanel());
     root.setCenter(pixelCanvas);
 
     Scene scene = new Scene(root, 800, 700);
@@ -63,10 +70,10 @@ public class PixelEditorApplication extends Application {
     MenuItem importPNGItem = new MenuItem("Import from PNG");
     importPNGItem.setOnAction(e -> handleImportPNG());
 
-    MenuItem saveBinaryItem = new MenuItem("Save as Binary (.pgrid)");
+    MenuItem saveBinaryItem = new MenuItem("Save Selected Layer (.pgrid)");
     saveBinaryItem.setOnAction(e -> handleSaveBinary());
 
-    MenuItem exportPNGItem = new MenuItem("Export as PNG");
+    MenuItem exportPNGItem = new MenuItem("Export Selected Layer as PNG");
     exportPNGItem.setOnAction(e -> handleExportPNG());
 
     MenuItem exitItem = new MenuItem("Exit");
@@ -174,10 +181,45 @@ public class PixelEditorApplication extends Application {
         lightenButton, darkenButton, rectangleButton, circleButton, eyedropperButton);
   }
 
+  private VBox createLayerPanel() {
+    layerList = new ListView<>();
+    layerList.setAccessibleText("Layers");
+    layerList.getSelectionModel().selectedIndexProperty().addListener(
+        (observable, previous, selected) -> {
+          if (selected.intValue() >= 0) {
+            pixelCanvas.selectLayer(selected.intValue());
+            pixelCanvas.requestFocus();
+          }
+        });
+
+    Button addLayerButton = new Button("Add Layer");
+    addLayerButton.setOnAction(event -> {
+      pixelCanvas.addLayer();
+      refreshLayers();
+    });
+    refreshLayers();
+
+    VBox panel = new VBox(8, addLayerButton, new Label("Layers (top first)"), layerList);
+    panel.setPadding(new Insets(8));
+    panel.setPrefWidth(150);
+    VBox.setVgrow(layerList, Priority.ALWAYS);
+    return panel;
+  }
+
+  private void refreshLayers() {
+    int selected = pixelCanvas.getSelectedLayerIndex();
+    layerList.getItems().clear();
+    for (int index = 0; index < pixelCanvas.getLayerCount(); index++) {
+      layerList.getItems().add("Layer " + (index + 1));
+    }
+    layerList.getSelectionModel().select(selected);
+  }
+
   // ===== FILE HANDLERS =====
 
   private void handleNew() {
     pixelCanvas.newGrid();
+    refreshLayers();
     System.out.println("New grid created");
   }
 
@@ -197,6 +239,7 @@ public class PixelEditorApplication extends Application {
           return;
         }
         pixelCanvas.loadGridFromBinary(file.getAbsolutePath());
+        refreshLayers();
       } catch (Exception e) {
         System.err.println("Failed to open file: " + e.getMessage());
       }
@@ -216,6 +259,7 @@ public class PixelEditorApplication extends Application {
     if (file != null) {
       try {
         pixelCanvas.importPNG(file.getAbsolutePath());
+        refreshLayers();
       } catch (Exception e) {
         System.err.println("Failed to import image: " + e.getMessage());
       }
@@ -224,7 +268,7 @@ public class PixelEditorApplication extends Application {
 
   private void handleSaveBinary() {
     FileChooser fileChooser = new FileChooser();
-    fileChooser.setTitle("Save Pixel Grid");
+    fileChooser.setTitle("Save Selected Layer");
     fileChooser.getExtensionFilters().add(
         new FileChooser.ExtensionFilter("Pixel Grid Files (*.pgrid)", "*.pgrid")
     );
@@ -242,7 +286,7 @@ public class PixelEditorApplication extends Application {
 
   private void handleExportPNG() {
     FileChooser fileChooser = new FileChooser();
-    fileChooser.setTitle("Export as PNG");
+    fileChooser.setTitle("Export Selected Layer as PNG");
     fileChooser.getExtensionFilters().add(
         new FileChooser.ExtensionFilter("PNG Images (*.png)", "*.png")
     );

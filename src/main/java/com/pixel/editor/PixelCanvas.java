@@ -1,5 +1,7 @@
 package com.pixel.editor;
 
+import java.util.ArrayList;
+
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
@@ -8,7 +10,9 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.paint.Color;
 
 class PixelCanvas extends Canvas {
-  // Rows and columns should be passed in here to in the future
+  private final ArrayList<PixelGrid> layers = new ArrayList<>();
+  private int selectedLayerIndex;
+  // Current layer reference, used by the existing drawing tools.
   public PixelGrid sheet = new PixelGrid();
   private final GraphicsContext graphics;
   private boolean gridVisible = true;
@@ -47,6 +51,7 @@ class PixelCanvas extends Canvas {
   public PixelCanvas() {
 
     super(640, 640);
+    layers.add(sheet);
 
     graphics = getGraphicsContext2D(); // Needed to draw stuff on the canvas
 
@@ -71,6 +76,33 @@ class PixelCanvas extends Canvas {
   }
 
   public boolean isGridVisible() { return gridVisible; }
+
+  public int getLayerCount() {
+    return layers.size();
+  }
+
+  public int getSelectedLayerIndex() {
+    return selectedLayerIndex;
+  }
+
+  public void addLayer() {
+    PixelGrid layer = new PixelGrid();
+    layer.changeSize(sheet.getRows(), sheet.getCols());
+    layers.add(layer);
+    selectLayer(layers.size() - 1);
+  }
+
+  public void selectLayer(int index) {
+    sheet = layers.get(index);
+    selectedLayerIndex = index;
+    setEditingTool(editingTool);
+  }
+
+  private void replaceLayers(PixelGrid grid) {
+    layers.clear();
+    layers.add(grid);
+    selectLayer(0);
+  }
 
   public void toggleGrid() {
     gridVisible = !gridVisible;
@@ -112,8 +144,7 @@ class PixelCanvas extends Canvas {
    */
   public void loadGridFromBinary(String filepath) {
     try {
-      sheet = PixelGridSerializer.loadBinary(filepath);
-      render();
+      replaceLayers(PixelGridSerializer.loadBinary(filepath));
       System.out.println("✓ Grid loaded from: " + filepath);
     } catch (Exception e) {
       System.err.println("✗ Error loading grid: " + e.getMessage());
@@ -139,8 +170,7 @@ class PixelCanvas extends Canvas {
    */
   public void importPNG(String filepath) {
     try {
-      sheet = ImageExporter.importFromPNG(filepath);
-      render();
+      replaceLayers(ImageExporter.importFromPNG(filepath));
       System.out.println("✓ PNG imported: " + filepath);
     } catch (Exception e) {
       System.err.println("✗ Error importing PNG: " + e.getMessage());
@@ -152,17 +182,25 @@ class PixelCanvas extends Canvas {
    * Clear the grid
    */
   public void newGrid() {
-    sheet.clear();
-    render();
+    PixelGrid grid = new PixelGrid();
+    grid.changeSize(sheet.getRows(), sheet.getCols());
+    replaceLayers(grid);
   }
 
   public void growGrid() {
-    sheet.changeSize(sheet.getRows() + 1, sheet.getRows() + 1);
-    render();
+    resizeLayers(1);
   }
 
   public void shrinkGrid() {
-    sheet.changeSize(sheet.getRows() - 1, sheet.getRows() - 1);
+    resizeLayers(-1);
+  }
+
+  private void resizeLayers(int change) {
+    int rows = sheet.getRows() + change;
+    int cols = sheet.getCols() + change;
+    for (PixelGrid layer : layers) {
+      layer.changeSize(rows, cols);
+    }
     render();
   }
 
@@ -421,13 +459,21 @@ class PixelCanvas extends Canvas {
   }
 
   private void drawGridCells() {
-    for (int row = 0; row < sheet.getRows(); row++) {
-      for (int col = 0; col < sheet.getCols(); col++) {
-        graphics.setFill(sheet.grid[row][col]);
-        double screenX = ((col * sheet.CELLSIZE) - viewportX) * zoom;
-        double screenY = ((row * sheet.CELLSIZE) - viewportY) * zoom;
-        double visibleCellsize = sheet.CELLSIZE * zoom;
-        graphics.fillRect(screenX, screenY, visibleCellsize, visibleCellsize);
+    // Layer 1 is on top, so paint the array from bottom to top.
+    for (int index = layers.size() - 1; index >= 0; index--) {
+      PixelGrid layer = layers.get(index);
+      for (int row = 0; row < layer.getRows(); row++) {
+        for (int col = 0; col < layer.getCols(); col++) {
+          Color color = layer.grid[row][col];
+          if (color.getOpacity() == 0) {
+            continue;
+          }
+          graphics.setFill(color);
+          double screenX = ((col * layer.CELLSIZE) - viewportX) * zoom;
+          double screenY = ((row * layer.CELLSIZE) - viewportY) * zoom;
+          double visibleCellsize = layer.CELLSIZE * zoom;
+          graphics.fillRect(screenX, screenY, visibleCellsize, visibleCellsize);
+        }
       }
     }
   }
