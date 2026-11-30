@@ -198,8 +198,15 @@ class PixelCanvas extends Canvas {
       if (editingTool == EditingTool.EYEDROPPER) {
         sampleColorAt(event.getX(), event.getY());
       } else if (editingTool == EditingTool.RECTANGLE || editingTool == EditingTool.CIRCLE) {
-        startCol = toGridCol(event.getX());
-        startRow = toGridRow(event.getY());
+        int col = toGridCol(event.getX());
+        int row = toGridRow(event.getY());
+        if (isGridCell(row, col)) {
+          startCol = col;
+          startRow = row;
+        } else {
+          startCol = -1;
+          startRow = -1;
+        }
         previewCol = startCol;
         previewRow = startRow;
         render();
@@ -237,8 +244,10 @@ class PixelCanvas extends Canvas {
       return;
     } else if (event.isPrimaryButtonDown()
         && (editingTool == EditingTool.RECTANGLE || editingTool == EditingTool.CIRCLE)) {
-      previewCol = toGridCol(event.getX());
-      previewRow = toGridRow(event.getY());
+      if (startCol >= 0 && startRow >= 0) {
+        previewCol = clampGridCol(toGridCol(event.getX()));
+        previewRow = clampGridRow(toGridRow(event.getY()));
+      }
       render();
     } else if (editingTool == EditingTool.LINE && event.isPrimaryButtonDown()) {
       updateLinePreview(event.getX(), event.getY());
@@ -258,11 +267,9 @@ class PixelCanvas extends Canvas {
   private void handleMouseReleased(MouseEvent event) {
     if (editingTool == EditingTool.RECTANGLE || editingTool == EditingTool.CIRCLE) {
       if (startCol >= 0 && startRow >= 0) {
-        previewCol = toGridCol(event.getX());
-        previewRow = toGridRow(event.getY());
-        if (previewCol >= 0 && previewRow >= 0) {
-          commitShape();
-        }
+        previewCol = clampGridCol(toGridCol(event.getX()));
+        previewRow = clampGridRow(toGridRow(event.getY()));
+        drawShape();
       }
       startCol = -1;
       startRow = -1;
@@ -340,6 +347,18 @@ class PixelCanvas extends Canvas {
     return (int) Math.floor(((y / zoom) + viewportY) / sheet.CELLSIZE);
   }
 
+  private boolean isGridCell(int row, int col) {
+    return row >= 0 && row < sheet.getRows() && col >= 0 && col < sheet.getCols();
+  }
+
+  private int clampGridCol(int col) {
+    return Math.max(0, Math.min(sheet.getCols() - 1, col));
+  }
+
+  private int clampGridRow(int row) {
+    return Math.max(0, Math.min(sheet.getRows() - 1, row));
+  }
+
   private void sampleColorAt(double x, double y) {
     int col = toGridCol(x);
     int row = toGridRow(y);
@@ -355,7 +374,7 @@ class PixelCanvas extends Canvas {
     }
   }
 
-  private void commitShape() {
+  private void drawShape() {
     int minCol = Math.min(startCol, previewCol);
     int maxCol = Math.max(startCol, previewCol);
     int minRow = Math.min(startRow, previewRow);
@@ -454,7 +473,7 @@ class PixelCanvas extends Canvas {
       return;
     }
 
-    if (startCol < 0 || startRow < 0 || previewCol < 0 || previewRow < 0) {
+    if (!isGridCell(startRow, startCol) || !isGridCell(previewRow, previewCol)) {
       return;
     }
 
@@ -466,28 +485,34 @@ class PixelCanvas extends Canvas {
     gc.save();
     gc.scale(zoom, zoom);
     gc.translate(-viewportX, -viewportY);
-    gc.setStroke(paintColor);
-    gc.setLineWidth(1.5);
-    gc.setGlobalAlpha(0.75);
+    gc.beginPath();
+    gc.rect(0, 0, sheet.getCols() * sheet.CELLSIZE, sheet.getRows() * sheet.CELLSIZE);
+    gc.closePath();
+    gc.clip();
+    gc.setFill(Color.GRAY);
+    gc.setGlobalAlpha(0.5);
 
-    if (editingTool == EditingTool.RECTANGLE) {
-      gc.strokeRect(minCol * sheet.CELLSIZE, minRow * sheet.CELLSIZE,
-          (maxCol - minCol + 1) * sheet.CELLSIZE,
-          (maxRow - minRow + 1) * sheet.CELLSIZE);
-    } else if (editingTool == EditingTool.CIRCLE) {
-      double width = maxCol - minCol + 1.0;
-      double height = maxRow - minRow + 1.0;
-      double radius = Math.max(1.0, Math.min(width, height) / 2.0);
+    double width = maxCol - minCol + 1.0;
+    double height = maxRow - minRow + 1.0;
+    double radius = Math.max(1.0, Math.min(width, height) / 2.0);
+    double centerX = minCol + (width / 2.0);
+    double centerY = minRow + (height / 2.0);
 
-      double centerX = minCol + (width / 2.0);
-      double centerY = minRow + (height / 2.0);
+    for (int row = minRow; row <= maxRow; row++) {
+      for (int col = minCol; col <= maxCol; col++) {
+        double dx = col + 0.5 - centerX;
+        double dy = row + 0.5 - centerY;
+        double distanceSquared = dx * dx + dy * dy;
+        boolean outlineCell = editingTool == EditingTool.RECTANGLE
+            ? row == minRow || row == maxRow || col == minCol || col == maxCol
+            : distanceSquared <= radius * radius
+                && distanceSquared >= Math.pow(Math.max(0, radius - 1), 2);
 
-      gc.strokeOval(
-          (centerX - radius) * sheet.CELLSIZE,
-          (centerY - radius) * sheet.CELLSIZE,
-          radius * 2 * sheet.CELLSIZE,
-          radius * 2 * sheet.CELLSIZE
-      );
+        if (outlineCell) {
+          gc.fillRect(col * sheet.CELLSIZE, row * sheet.CELLSIZE,
+              sheet.CELLSIZE, sheet.CELLSIZE);
+        }
+      }
     }
 
     gc.restore();

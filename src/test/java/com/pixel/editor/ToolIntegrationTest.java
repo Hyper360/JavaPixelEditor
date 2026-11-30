@@ -16,6 +16,7 @@ class ToolIntegrationTest {
     canvas.setPaintColor(Color.RED);
     canvas.setEditingTool(PixelCanvas.EditingTool.RECTANGLE);
     press(canvas, 30, 30);
+    drag(canvas, 70, 50);
     assertEquals(Color.TRANSPARENT, canvas.sheet.grid[1][1]);
     release(canvas, 70, 50);
     for (int row = 1; row <= 2; row++) {
@@ -33,11 +34,44 @@ class ToolIntegrationTest {
     canvas.setPaintColor(Color.BLUE);
     canvas.setEditingTool(PixelCanvas.EditingTool.CIRCLE);
     press(canvas, 10, 10);
+    drag(canvas, 90, 90);
+    assertEquals(Color.TRANSPARENT, canvas.sheet.grid[2][2]);
     release(canvas, 90, 90);
     assertEquals(Color.BLUE, canvas.sheet.grid[2][2]);
     assertEquals(Color.BLUE, canvas.sheet.grid[0][2]);
     assertEquals(Color.TRANSPARENT, canvas.sheet.grid[0][0]);
     assertEquals(Color.TRANSPARENT, canvas.sheet.grid[4][4]);
+  }
+
+  @Test
+  void shapesClampDragToGridBounds() {
+    for (PixelCanvas.EditingTool tool : new PixelCanvas.EditingTool[] {
+        PixelCanvas.EditingTool.RECTANGLE, PixelCanvas.EditingTool.CIRCLE}) {
+      PixelCanvas canvas = new PixelCanvas();
+      canvas.sheet.changeSize(4, 4);
+      canvas.setPaintColor(Color.RED);
+      canvas.setEditingTool(tool);
+      press(canvas, 10, 10);
+      drag(canvas, 100, 100);
+      release(canvas, 100, 100);
+      assertEquals(Color.RED, canvas.sheet.grid[2][3]);
+      assertEquals(Color.RED, canvas.sheet.grid[1][1]);
+    }
+  }
+
+  @Test
+  void shapesDoNotStartOutsideGrid() {
+    for (PixelCanvas.EditingTool tool : new PixelCanvas.EditingTool[] {
+        PixelCanvas.EditingTool.RECTANGLE, PixelCanvas.EditingTool.CIRCLE}) {
+      PixelCanvas canvas = new PixelCanvas();
+      canvas.sheet.changeSize(4, 4);
+      canvas.setPaintColor(Color.RED);
+      canvas.setEditingTool(tool);
+      press(canvas, 100, 10);
+      drag(canvas, 30, 30);
+      release(canvas, 30, 30);
+      assertEquals(Color.TRANSPARENT, canvas.sheet.grid[1][1]);
+    }
   }
 
   @Test
@@ -63,6 +97,19 @@ class ToolIntegrationTest {
     assertEquals(1.0, canvas.sheet.grid[5][5].getRed(), 0.000001);
     assertEquals(0.1, canvas.sheet.grid[5][5].getGreen(), 0.000001);
     assertEquals(0.1, canvas.sheet.grid[5][5].getBlue(), 0.000001);
+  }
+
+  @Test
+  void eyedropperIgnoresCoordinatesOutsideGrid() {
+    PixelCanvas canvas = new PixelCanvas();
+    canvas.sheet.changeSize(4, 4);
+    canvas.sheet.drawPixel(0, 0, Color.RED);
+    canvas.setPaintColor(Color.BLUE);
+    canvas.setEditingTool(PixelCanvas.EditingTool.EYEDROPPER);
+    press(canvas, 100, 10);
+    canvas.setEditingTool(PixelCanvas.EditingTool.PENCIL);
+    press(canvas, 30, 30);
+    assertEquals(Color.BLUE, canvas.sheet.grid[1][1]);
   }
 
   @Test
@@ -93,6 +140,10 @@ class ToolIntegrationTest {
 
   private void release(PixelCanvas canvas, double x, double y) {
     canvas.getOnMouseReleased().handle(mouse(MouseEvent.MOUSE_RELEASED, x, y, false));
+  }
+
+  private void drag(PixelCanvas canvas, double x, double y) {
+    canvas.getOnMouseDragged().handle(mouse(MouseEvent.MOUSE_DRAGGED, x, y, true));
   }
 
   private MouseEvent mouse(EventType<MouseEvent> type, double x, double y, boolean down) {
