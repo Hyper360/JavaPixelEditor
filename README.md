@@ -11,9 +11,10 @@ A 2D pixel editor built in Java with JavaFX.
 
 ### Setup
 
-```bash
+```
 git clone https://github.com/Hyper360/JavaPixelEditor.git
 cd JavaPixelEditor
+git switch editor-prototype
 ```
 
 Install JDK 21 and ensure `JAVA_HOME` points to it. The Maven wrapper downloads
@@ -54,32 +55,53 @@ After integration and verification, promote `development` to `main` and update
 to the iteration 2.2 integration baseline. Existing feature branches are retained
 to preserve their history.
 
-Tag the final code and documentation commit as `ITR2.2` after the requirements,
-testing document, user manual, and submission PDF are finalized. The integrated
-code baseline alone is not the complete course submission.
+## Prototype features and controls
 
-## Prototype controls
+Choose a drawing tool from the **Tools** menu. The selected tool is marked.
+Choose the drawing colour through **Color → Color**.
 
-- Select Pencil, Bucket Fill, Line, Lighten, Darken, Rectangle, Circle, or
-  Eyedropper from the toolbar.
-- Select the drawing colour through the Color menu.
-- Click or drag to paint. Drag and release to commit a line, rectangle, or circle.
-- Eyedropper samples a pixel's colour; select another tool to use the sampled colour.
-- Right-click or drag to erase. With Line selected, right-drag erases a line.
-- Middle-drag pans; scrolling zooms.
-- `G` toggles grid lines; `=` grows the square grid and `-` shrinks it.
-- File → New clears pixels while retaining dimensions and the viewport.
-- Save/Open uses `.pgrid` files; PNG export creates an image. Image import
-  resamples to a 32×32 grid.
+| Tool | How to use it |
+| --- | --- |
+| Pencil | Left-click or drag to paint pixels with the selected colour. |
+| Eraser | Left-click or drag to erase pixels to transparency. |
+| Bucket Fill | Click to fill the connected region of matching pixels with the selected colour. |
+| Line | Press, drag, and release to draw a straight line. A preview appears before release. |
+| Lighten / Darken | Click or drag over painted pixels to adjust their RGB channels. Transparent pixels are unchanged. |
+| Rectangle / Circle | Press, drag, and release to draw a filled shape. A grey outline previews the shape. |
+| Eyedropper | Click a pixel to sample its colour, then select another tool to draw with it. Sampling does not change the drawing. |
 
-Undo/Redo, layers, and dithering are not implemented in this baseline.
+Right-click or right-drag erases with any tool. With Line selected, right-drag
+creates an erased line. Select **Tools → Pencil** to return to painting.
 
-See [the integration record](docs/iteration-2.2-integration.md) for source branches,
-validation, and remaining submission work.
+### View and grid controls
 
-## Eraser and clear canvas
+- Middle-button drag pans the grid; scrolling zooms in or out.
+- **Edit → Toggle Grid (G)** or `G` shows or hides grid lines.
+- `=` grows the grid and `-` shrinks it, changing both dimensions together.
+- Grid dimensions are limited to 1–256 rows and columns.
+- Keyboard controls require the canvas to have focus; click the canvas to focus it.
 
-- Select **Tools → Eraser**, then left-click or drag over pixels to erase them to
-  transparency. Select **Tools → Pencil** to draw again with the previous colour.
-  The selected tool is marked in the Tools menu. Right-click erasing still works.
-- Select **File → Clear** to immediately erase every pixel.
+### File operations
+
+| File menu action | Behavior |
+| --- | --- |
+| Clear | Removes every pixel and cancels unfinished line or shape gestures. |
+| Open Pixel File (.pgrid) | Loads a saved pixel grid with its dimensions and colours. |
+| Save as Binary (.pgrid) | Saves grid dimensions and RGBA pixel values for later editing. |
+| Import from PNG | Imports an image and resamples it to a 32×32 grid. The chooser also offers JPEG and GIF files. |
+| Export as PNG | Exports the current grid as a PNG, scaling each grid pixel to a 20×20 image block. |
+| Exit | Closes the editor. |
+
+**File → Clear** preserves canvas dimensions, zoom, pan, grid visibility,
+selected colour, and selected tool. It has no confirmation dialog. Save artwork
+before clearing if you need to keep it; Undo/Redo is not implemented.
+
+## Testing
+
+`./mvnw test` runs the automated tests. To compile, test, and package together, run:
+
+```bash
+./mvnw --batch-mode verify
+```
+
+On Windows, use `mvnw.cmd --batch-mode verify`.
