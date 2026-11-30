@@ -27,6 +27,7 @@ class PixelCanvas extends Canvas {
   private EditingTool editingTool = EditingTool.PENCIL;
   public enum EditingTool {
     PENCIL,
+    ERASER,
     BUCKET_FILL,
     LINE,
     LIGHTEN,
@@ -78,6 +79,12 @@ class PixelCanvas extends Canvas {
   }
 
   public void setEditingTool(EditingTool editingTool) {
+    cancelGesture();
+    this.editingTool = editingTool;
+    render();
+  }
+
+  private void cancelGesture() {
     lineInProgress = false;
     lineStartRow = null;
     lineStartCol = null;
@@ -87,8 +94,6 @@ class PixelCanvas extends Canvas {
     startRow = -1;
     previewCol = -1;
     previewRow = -1;
-    this.editingTool = editingTool;
-    render();
   }
 
 
@@ -152,6 +157,11 @@ class PixelCanvas extends Canvas {
    * Clear the grid
    */
   public void newGrid() {
+    clearCanvas();
+  }
+
+  public void clearCanvas() {
+    cancelGesture();
     sheet.clear();
     render();
   }
@@ -219,7 +229,7 @@ class PixelCanvas extends Canvas {
       } else if (editingTool == EditingTool.DARKEN) {
         adjustBrightness(event.getX(), event.getY(), false);
       } else {
-        draw(event.getX(), event.getY(), false);
+        draw(event.getX(), event.getY(), editingTool == EditingTool.ERASER);
       }
     } else if (event.isSecondaryButtonDown()) {
       if (editingTool == EditingTool.LINE) {
@@ -253,8 +263,9 @@ class PixelCanvas extends Canvas {
       updateLinePreview(event.getX(), event.getY());
     } else if (editingTool == EditingTool.LINE && event.isSecondaryButtonDown()) {
       updateLinePreview(event.getX(), event.getY());
-    } else if (event.isPrimaryButtonDown() && editingTool == EditingTool.PENCIL) {
-      draw(event.getX(), event.getY(), false);
+    } else if (event.isPrimaryButtonDown()
+        && (editingTool == EditingTool.PENCIL || editingTool == EditingTool.ERASER)) {
+      draw(event.getX(), event.getY(), editingTool == EditingTool.ERASER);
     } else if (event.isPrimaryButtonDown() && editingTool == EditingTool.LIGHTEN) {
       adjustBrightness(event.getX(), event.getY(), true);
     } else if (event.isPrimaryButtonDown() && editingTool == EditingTool.DARKEN) {
