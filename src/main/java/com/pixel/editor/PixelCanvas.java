@@ -181,8 +181,8 @@ class PixelCanvas extends Canvas {
   }
 
   private void draw(double x, double y, boolean erase) {
-    int col = (int)(((x / zoom) + viewportX) / sheet.CELLSIZE);
-    int row = (int)(((y / zoom) + viewportY) / sheet.CELLSIZE);
+    int col = (int) Math.floor(((x / zoom) + viewportX) / sheet.CELLSIZE);
+    int row = (int) Math.floor(((y / zoom) + viewportY) / sheet.CELLSIZE);
 
     if (erase) {
       sheet.drawPixel(row, col, new Color(0, 0, 0, 0));
