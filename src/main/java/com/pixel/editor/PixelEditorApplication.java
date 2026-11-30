@@ -9,6 +9,8 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.RadioMenuItem;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
@@ -50,8 +52,8 @@ public class PixelEditorApplication extends Application {
     // ===== FILE MENU =====
     Menu fileMenu = new Menu("File");
 
-    MenuItem newItem = new MenuItem("New");
-    newItem.setOnAction(e -> handleNew());
+    MenuItem clearItem = new MenuItem("Clear");
+    clearItem.setOnAction(e -> handleClear());
 
     MenuItem openBinaryItem = new MenuItem("Open Pixel File (.pgrid)");
     openBinaryItem.setOnAction(e -> handleOpenBinary());
@@ -69,7 +71,7 @@ public class PixelEditorApplication extends Application {
     exitItem.setOnAction(e -> primaryStage.close());
 
     fileMenu.getItems().addAll(
-        newItem,
+        clearItem,
         new SeparatorMenuItem(),
         openBinaryItem,
         importPNGItem,
@@ -96,7 +98,7 @@ public class PixelEditorApplication extends Application {
 
     colorMenu.getItems().addAll(colorItem);
 
-    menuBar.getMenus().addAll(fileMenu, editMenu, colorMenu);
+    menuBar.getMenus().addAll(fileMenu, editMenu, colorMenu, createToolsMenu());
     return menuBar;
 
   }
@@ -115,11 +117,73 @@ public class PixelEditorApplication extends Application {
     pixelCanvas.requestFocus();
   }
 
+  private Menu createToolsMenu() {
+    Menu toolsMenu = new Menu("Tools");
+    ToggleGroup editingTools = new ToggleGroup();
+    RadioMenuItem pencilButton = new RadioMenuItem("Pencil");
+    pencilButton.setToggleGroup(editingTools);
+    pencilButton.setSelected(true);
+    pencilButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.PENCIL));
+
+    RadioMenuItem eraserItem = new RadioMenuItem("Eraser");
+    eraserItem.setToggleGroup(editingTools);
+    eraserItem.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.ERASER));
+
+    RadioMenuItem bucketFillButton = new RadioMenuItem("Bucket Fill");
+    bucketFillButton.setToggleGroup(editingTools);
+    bucketFillButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.BUCKET_FILL));
+    
+    RadioMenuItem lineButton = new RadioMenuItem("Line");
+    lineButton.setToggleGroup(editingTools);
+    lineButton.setOnAction(event ->
+      pixelCanvas.setEditingTool(PixelCanvas.EditingTool.LINE));
+
+    RadioMenuItem lightenButton = new RadioMenuItem("Lighten");
+    lightenButton.setToggleGroup(editingTools);
+    lightenButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.LIGHTEN));
+
+    RadioMenuItem darkenButton = new RadioMenuItem("Darken");
+    darkenButton.setToggleGroup(editingTools);
+    darkenButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.DARKEN));
+
+
+    RadioMenuItem rectangleButton = new RadioMenuItem("Rectangle");
+    rectangleButton.setToggleGroup(editingTools);
+    rectangleButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.RECTANGLE));
+
+    RadioMenuItem circleButton = new RadioMenuItem("Circle");
+    circleButton.setToggleGroup(editingTools);
+    circleButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.CIRCLE));
+
+    RadioMenuItem eyedropperButton = new RadioMenuItem("Eyedropper");
+    eyedropperButton.setToggleGroup(editingTools);
+    eyedropperButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.EYEDROPPER));
+
+    editingTools.selectedToggleProperty().addListener((observable, previous, selected) -> {
+      if (selected == null) {
+        editingTools.selectToggle(previous);
+      }
+      pixelCanvas.requestFocus();
+    });
+
+    toolsMenu.getItems().addAll(pencilButton, eraserItem, bucketFillButton, lineButton,
+        lightenButton, darkenButton, rectangleButton, circleButton, eyedropperButton);
+    return toolsMenu;
+  }
+
   // ===== FILE HANDLERS =====
 
-  private void handleNew() {
-    pixelCanvas.newGrid();
-    System.out.println("New grid created");
+  private void handleClear() {
+    pixelCanvas.clearCanvas();
+    System.out.println("Canvas cleared");
   }
 
   private void handleOpenBinary() {
