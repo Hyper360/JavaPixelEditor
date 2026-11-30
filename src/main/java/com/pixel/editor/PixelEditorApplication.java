@@ -101,6 +101,8 @@ public class PixelEditorApplication extends Application {
 
   }
 
+  // ==== COLOR HANDLERS ====
+
   private void handlePickColor(ActionEvent event) {
     colorPicker.pickColor();
   }
