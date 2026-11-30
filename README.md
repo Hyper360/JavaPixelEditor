@@ -76,3 +76,10 @@ Undo/Redo, layers, and dithering are not implemented in this baseline.
 
 See [the integration record](docs/iteration-2.2-integration.md) for source branches,
 validation, and remaining submission work.
+
+## Eraser and clear canvas
+
+- Select **Tools → Eraser**, then left-click or drag over pixels to erase them to
+  transparency. Select **Tools → Pencil** to draw again with the previous colour.
+  The selected tool is marked in the Tools menu. Right-click erasing still works.
+- Select **File → Clear** to immediately erase every pixel.

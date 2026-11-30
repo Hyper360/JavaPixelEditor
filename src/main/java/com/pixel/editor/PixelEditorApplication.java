@@ -9,11 +9,9 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.control.ToggleButton;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.control.ToolBar;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
@@ -37,7 +35,7 @@ public class PixelEditorApplication extends Application {
     MenuBar menuBar = createMenuBar();
 
     BorderPane root = new BorderPane();
-    root.setTop(new VBox(menuBar, createToolBar()));
+    root.setTop(menuBar);
     root.setCenter(pixelCanvas);
 
     Scene scene = new Scene(root, 800, 700);
@@ -54,8 +52,8 @@ public class PixelEditorApplication extends Application {
     // ===== FILE MENU =====
     Menu fileMenu = new Menu("File");
 
-    MenuItem newItem = new MenuItem("New");
-    newItem.setOnAction(e -> handleNew());
+    MenuItem clearItem = new MenuItem("Clear");
+    clearItem.setOnAction(e -> handleClear());
 
     MenuItem openBinaryItem = new MenuItem("Open Pixel File (.pgrid)");
     openBinaryItem.setOnAction(e -> handleOpenBinary());
@@ -73,7 +71,7 @@ public class PixelEditorApplication extends Application {
     exitItem.setOnAction(e -> primaryStage.close());
 
     fileMenu.getItems().addAll(
-        newItem,
+        clearItem,
         new SeparatorMenuItem(),
         openBinaryItem,
         importPNGItem,
@@ -100,7 +98,7 @@ public class PixelEditorApplication extends Application {
 
     colorMenu.getItems().addAll(colorItem);
 
-    menuBar.getMenus().addAll(fileMenu, editMenu, colorMenu);
+    menuBar.getMenus().addAll(fileMenu, editMenu, colorMenu, createToolsMenu());
     return menuBar;
 
   }
@@ -119,46 +117,52 @@ public class PixelEditorApplication extends Application {
     pixelCanvas.requestFocus();
   }
 
-  private ToolBar createToolBar() {
+  private Menu createToolsMenu() {
+    Menu toolsMenu = new Menu("Tools");
     ToggleGroup editingTools = new ToggleGroup();
-    ToggleButton pencilButton = new ToggleButton("Pencil");
+    RadioMenuItem pencilButton = new RadioMenuItem("Pencil");
     pencilButton.setToggleGroup(editingTools);
     pencilButton.setSelected(true);
     pencilButton.setOnAction(event ->
         pixelCanvas.setEditingTool(PixelCanvas.EditingTool.PENCIL));
 
-    ToggleButton bucketFillButton = new ToggleButton("Bucket Fill");
+    RadioMenuItem eraserItem = new RadioMenuItem("Eraser");
+    eraserItem.setToggleGroup(editingTools);
+    eraserItem.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.ERASER));
+
+    RadioMenuItem bucketFillButton = new RadioMenuItem("Bucket Fill");
     bucketFillButton.setToggleGroup(editingTools);
     bucketFillButton.setOnAction(event ->
         pixelCanvas.setEditingTool(PixelCanvas.EditingTool.BUCKET_FILL));
     
-    ToggleButton lineButton = new ToggleButton("Line");
+    RadioMenuItem lineButton = new RadioMenuItem("Line");
     lineButton.setToggleGroup(editingTools);
     lineButton.setOnAction(event ->
       pixelCanvas.setEditingTool(PixelCanvas.EditingTool.LINE));
 
-    ToggleButton lightenButton = new ToggleButton("Lighten");
+    RadioMenuItem lightenButton = new RadioMenuItem("Lighten");
     lightenButton.setToggleGroup(editingTools);
     lightenButton.setOnAction(event ->
         pixelCanvas.setEditingTool(PixelCanvas.EditingTool.LIGHTEN));
 
-    ToggleButton darkenButton = new ToggleButton("Darken");
+    RadioMenuItem darkenButton = new RadioMenuItem("Darken");
     darkenButton.setToggleGroup(editingTools);
     darkenButton.setOnAction(event ->
         pixelCanvas.setEditingTool(PixelCanvas.EditingTool.DARKEN));
 
 
-    ToggleButton rectangleButton = new ToggleButton("Rectangle");
+    RadioMenuItem rectangleButton = new RadioMenuItem("Rectangle");
     rectangleButton.setToggleGroup(editingTools);
     rectangleButton.setOnAction(event ->
         pixelCanvas.setEditingTool(PixelCanvas.EditingTool.RECTANGLE));
 
-    ToggleButton circleButton = new ToggleButton("Circle");
+    RadioMenuItem circleButton = new RadioMenuItem("Circle");
     circleButton.setToggleGroup(editingTools);
     circleButton.setOnAction(event ->
         pixelCanvas.setEditingTool(PixelCanvas.EditingTool.CIRCLE));
 
-    ToggleButton eyedropperButton = new ToggleButton("Eyedropper");
+    RadioMenuItem eyedropperButton = new RadioMenuItem("Eyedropper");
     eyedropperButton.setToggleGroup(editingTools);
     eyedropperButton.setOnAction(event ->
         pixelCanvas.setEditingTool(PixelCanvas.EditingTool.EYEDROPPER));
@@ -170,15 +174,16 @@ public class PixelEditorApplication extends Application {
       pixelCanvas.requestFocus();
     });
 
-    return new ToolBar(pencilButton, bucketFillButton, lineButton,
+    toolsMenu.getItems().addAll(pencilButton, eraserItem, bucketFillButton, lineButton,
         lightenButton, darkenButton, rectangleButton, circleButton, eyedropperButton);
+    return toolsMenu;
   }
 
   // ===== FILE HANDLERS =====
 
-  private void handleNew() {
-    pixelCanvas.newGrid();
-    System.out.println("New grid created");
+  private void handleClear() {
+    pixelCanvas.clearCanvas();
+    System.out.println("Canvas cleared");
   }
 
   private void handleOpenBinary() {
