@@ -11,25 +11,50 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ClearCanvasTest {
   @Test
-  void clearPreservesDimensionsSelectedEraserAndPaintColor() {
+  void clearRemovesAllDrawnPixels() {
     PixelCanvas canvas = new PixelCanvas();
-    canvas.sheet.changeSize(3, 5);
-    for (int row = 0; row < 3; row++) {
-      for (int col = 0; col < 5; col++) {
+    for (int row = 0; row < canvas.sheet.getRows(); row++) {
+      for (int col = 0; col < canvas.sheet.getCols(); col++) {
         canvas.sheet.drawPixel(row, col, Color.BLUE);
       }
     }
-    canvas.setPaintColor(Color.ORANGE);
-    canvas.setEditingTool(PixelCanvas.EditingTool.ERASER);
+
     canvas.clearCanvas();
-    canvas.clearCanvas();
+
     assertEmpty(canvas);
+  }
+
+  @Test
+  void clearPreservesDimensions() {
+    PixelCanvas canvas = new PixelCanvas();
+    canvas.sheet.changeSize(3, 5);
+    canvas.sheet.drawPixel(2, 4, Color.BLUE);
+
+    canvas.clearCanvas();
+
     assertEquals(3, canvas.sheet.getRows());
     assertEquals(5, canvas.sheet.getCols());
+  }
+
+  @Test
+  void clearPreservesSelectedEraser() {
+    PixelCanvas canvas = new PixelCanvas();
+    canvas.setEditingTool(PixelCanvas.EditingTool.ERASER);
+
+    canvas.clearCanvas();
+
     canvas.sheet.drawPixel(0, 0, Color.RED);
     press(canvas, 10, 10);
     assertEquals(Color.TRANSPARENT, canvas.sheet.grid[0][0]);
-    canvas.setEditingTool(PixelCanvas.EditingTool.PENCIL);
+  }
+
+  @Test
+  void clearPreservesPaintColour() {
+    PixelCanvas canvas = new PixelCanvas();
+    canvas.setPaintColor(Color.ORANGE);
+
+    canvas.clearCanvas();
+
     press(canvas, 10, 10);
     assertEquals(Color.ORANGE, canvas.sheet.grid[0][0]);
   }

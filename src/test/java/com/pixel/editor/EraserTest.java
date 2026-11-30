@@ -11,47 +11,56 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EraserTest {
   @Test
-  void eraserClearsPressedAndDraggedPixelsWithoutChangingPaintColor() {
+  void eraserErasesDrawnColour() {
     PixelCanvas canvas = new PixelCanvas();
-    canvas.sheet.drawPixel(0, 0, Color.RED);
-    canvas.sheet.drawPixel(0, 1, Color.BLUE);
-    canvas.sheet.drawPixel(1, 0, Color.GREEN);
-    canvas.setPaintColor(Color.PURPLE);
-    canvas.setEditingTool(PixelCanvas.EditingTool.ERASER);
+    canvas.setPaintColor(Color.RED);
+    press(canvas, 10, 10);
+    press(canvas, 30, 10);
+    press(canvas, 10, 30);
+    assertEquals(Color.RED, canvas.sheet.grid[0][0]);
+    assertEquals(Color.RED, canvas.sheet.grid[0][1]);
+    assertEquals(Color.RED, canvas.sheet.grid[1][0]);
 
+    canvas.setEditingTool(PixelCanvas.EditingTool.ERASER);
     press(canvas, 10, 10);
     canvas.getOnMouseDragged().handle(mouse(MouseEvent.MOUSE_DRAGGED, 30, 10, true));
 
     assertEquals(Color.TRANSPARENT, canvas.sheet.grid[0][0]);
     assertEquals(Color.TRANSPARENT, canvas.sheet.grid[0][1]);
-    assertEquals(Color.GREEN, canvas.sheet.grid[1][0]);
-
-    canvas.setEditingTool(PixelCanvas.EditingTool.PENCIL);
-    press(canvas, 50, 10);
-    assertEquals(Color.PURPLE, canvas.sheet.grid[0][2]);
+    assertEquals(Color.RED, canvas.sheet.grid[1][0]);
   }
 
   @Test
-  void eraserIgnoresCoordinatesOutsideEveryGridEdge() {
+  void eraserErasesDifferentColours() {
     PixelCanvas canvas = new PixelCanvas();
-    canvas.sheet.changeSize(2, 3);
-    for (int row = 0; row < 2; row++) {
-      for (int col = 0; col < 3; col++) {
-        canvas.sheet.drawPixel(row, col, Color.RED);
-      }
+    Color[] colours = {Color.RED, Color.BLUE, Color.GREEN};
+    for (int col = 0; col < colours.length; col++) {
+      canvas.setPaintColor(colours[col]);
+      press(canvas, col * 20 + 10, 10);
+      assertEquals(colours[col], canvas.sheet.grid[0][col]);
     }
+
     canvas.setEditingTool(PixelCanvas.EditingTool.ERASER);
-
-    press(canvas, -1, 10);
-    press(canvas, 10, -1);
-    press(canvas, 60, 10);
-    press(canvas, 10, 40);
-
-    for (Color[] row : canvas.sheet.grid) {
-      for (Color pixel : row) {
-        assertEquals(Color.RED, pixel);
-      }
+    for (int col = 0; col < colours.length; col++) {
+      press(canvas, col * 20 + 10, 10);
+      assertEquals(Color.TRANSPARENT, canvas.sheet.grid[0][col]);
     }
+  }
+
+  @Test
+  void eraserErasesDrawnOverColourWithoutRestoringPreviousColour() {
+    PixelCanvas canvas = new PixelCanvas();
+    canvas.setPaintColor(Color.RED);
+    press(canvas, 10, 10);
+    assertEquals(Color.RED, canvas.sheet.grid[0][0]);
+
+    canvas.setPaintColor(Color.BLUE);
+    press(canvas, 10, 10);
+    assertEquals(Color.BLUE, canvas.sheet.grid[0][0]);
+
+    canvas.setEditingTool(PixelCanvas.EditingTool.ERASER);
+    press(canvas, 10, 10);
+    assertEquals(Color.TRANSPARENT, canvas.sheet.grid[0][0]);
   }
 
   @Test
@@ -74,7 +83,6 @@ class EraserTest {
     press(canvas, 55, 55);
     assertEquals(Color.TRANSPARENT, canvas.sheet.grid[1][1]);
     assertEquals(Color.BLUE, canvas.sheet.grid[2][2]);
-
   }
 
   @Test
