@@ -194,11 +194,16 @@ public class PixelEditorApplication extends Application {
       try {
         if (!PixelGridSerializer.isValidBinaryFile(file.getAbsolutePath())) {
           System.err.println("Invalid grid file format");
+          new ErrorDialog(primaryStage, "open the pixel file",
+              "The selected file is not a valid .pgrid file.").showAndWait();
           return;
         }
         pixelCanvas.loadGridFromBinary(file.getAbsolutePath());
       } catch (Exception e) {
         System.err.println("Failed to open file: " + e.getMessage());
+        new ErrorDialog(primaryStage, "open the pixel file",
+            "Check that the file is a valid .pgrid file and that you have permission to read it.")
+            .showAndWait();
       }
     }
   }
@@ -218,6 +223,9 @@ public class PixelEditorApplication extends Application {
         pixelCanvas.importPNG(file.getAbsolutePath());
       } catch (Exception e) {
         System.err.println("Failed to import image: " + e.getMessage());
+        new ErrorDialog(primaryStage, "import the image",
+            "Check that the file is a supported image and that you have permission to read it.")
+            .showAndWait();
       }
     }
   }
@@ -236,6 +244,9 @@ public class PixelEditorApplication extends Application {
         pixelCanvas.saveGridAsBinary(file.getAbsolutePath());
       } catch (Exception e) {
         System.err.println("Failed to save file: " + e.getMessage());
+        new ErrorDialog(primaryStage, "save the pixel grid",
+            "Check that you have permission to write to the selected location and enough disk space.")
+            .showAndWait();
       }
     }
   }
@@ -254,9 +265,13 @@ public class PixelEditorApplication extends Application {
         pixelCanvas.exportGridAsPNG(file.getAbsolutePath());
       } catch (Exception e) {
         System.err.println("Failed to export PNG: " + e.getMessage());
+        new ErrorDialog(primaryStage, "export the PNG",
+            "Check that you have permission to write to the selected location and enough disk space.")
+            .showAndWait();
       }
     }
   }
+
 
   public static void main(String[] args) {
     launch(args);
