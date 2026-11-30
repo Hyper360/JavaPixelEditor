@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+      - development
+      - editor-prototype
   pull_request:
 
 permissions:

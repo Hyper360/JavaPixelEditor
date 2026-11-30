@@ -9,7 +9,11 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.ToolBar;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
@@ -33,7 +37,7 @@ public class PixelEditorApplication extends Application {
     MenuBar menuBar = createMenuBar();
 
     BorderPane root = new BorderPane();
-    root.setTop(menuBar);
+    root.setTop(new VBox(menuBar, createToolBar()));
     root.setCenter(pixelCanvas);
 
     Scene scene = new Scene(root, 800, 700);
@@ -113,6 +117,61 @@ public class PixelEditorApplication extends Application {
 
   private void handleColorPickerClosed(WindowEvent event) {
     pixelCanvas.requestFocus();
+  }
+
+  private ToolBar createToolBar() {
+    ToggleGroup editingTools = new ToggleGroup();
+    ToggleButton pencilButton = new ToggleButton("Pencil");
+    pencilButton.setToggleGroup(editingTools);
+    pencilButton.setSelected(true);
+    pencilButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.PENCIL));
+
+    ToggleButton bucketFillButton = new ToggleButton("Bucket Fill");
+    bucketFillButton.setToggleGroup(editingTools);
+    bucketFillButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.BUCKET_FILL));
+    
+    ToggleButton lineButton = new ToggleButton("Line");
+    lineButton.setToggleGroup(editingTools);
+    lineButton.setOnAction(event ->
+      pixelCanvas.setEditingTool(PixelCanvas.EditingTool.LINE));
+
+    ToggleButton lightenButton = new ToggleButton("Lighten");
+    lightenButton.setToggleGroup(editingTools);
+    lightenButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.LIGHTEN));
+
+    ToggleButton darkenButton = new ToggleButton("Darken");
+    darkenButton.setToggleGroup(editingTools);
+    darkenButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.DARKEN));
+
+
+    ToggleButton rectangleButton = new ToggleButton("Rectangle");
+    rectangleButton.setToggleGroup(editingTools);
+    rectangleButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.RECTANGLE));
+
+    ToggleButton circleButton = new ToggleButton("Circle");
+    circleButton.setToggleGroup(editingTools);
+    circleButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.CIRCLE));
+
+    ToggleButton eyedropperButton = new ToggleButton("Eyedropper");
+    eyedropperButton.setToggleGroup(editingTools);
+    eyedropperButton.setOnAction(event ->
+        pixelCanvas.setEditingTool(PixelCanvas.EditingTool.EYEDROPPER));
+
+    editingTools.selectedToggleProperty().addListener((observable, previous, selected) -> {
+      if (selected == null) {
+        editingTools.selectToggle(previous);
+      }
+      pixelCanvas.requestFocus();
+    });
+
+    return new ToolBar(pencilButton, bucketFillButton, lineButton,
+        lightenButton, darkenButton, rectangleButton, circleButton, eyedropperButton);
   }
 
   // ===== FILE HANDLERS =====
