@@ -5,18 +5,26 @@ import java.io.File;
 import javafx.application.Application;
 import javafx.event.ActionEvent;
 import javafx.scene.Scene;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Spinner;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 
 public class PixelEditorApplication extends Application {
+  private static final int MIN_GRID_SIZE = 1;
+  private static final int MAX_GRID_SIZE = 256;
+
 
   private PixelCanvas pixelCanvas;
   private ColorPicker colorPicker;
@@ -88,7 +96,14 @@ public class PixelEditorApplication extends Application {
     MenuItem toggleGridItem = new MenuItem("Toggle Grid (G)");
     toggleGridItem.setOnAction(e -> pixelCanvas.toggleGrid());
 
-    editMenu.getItems().addAll(toggleGridItem);
+    MenuItem resizeGridItem = new MenuItem("Resize Grid...");
+    resizeGridItem.setOnAction(event -> showResizeDialog());
+
+    editMenu.getItems().addAll(
+        toggleGridItem,
+        new SeparatorMenuItem(),
+        resizeGridItem
+    );
 
     // ===== COLOR PICKER =====
     Menu colorMenu = new Menu("Color");
@@ -102,6 +117,56 @@ public class PixelEditorApplication extends Application {
     return menuBar;
 
   }
+  private void showResizeDialog() {
+    Dialog<ButtonType> dialog = new Dialog<>();
+    dialog.initOwner(primaryStage);
+    dialog.setTitle("Resize Grid");
+    dialog.setHeaderText("Width × Height");
+
+    Spinner<Integer> widthSpinner = createSizeSpinner(pixelCanvas.sheet.getCols());
+    Spinner<Integer> heightSpinner = createSizeSpinner(pixelCanvas.sheet.getRows());
+    widthSpinner.setAccessibleText("Grid width");
+    heightSpinner.setAccessibleText("Grid height");
+
+    HBox sizeControls = new HBox(8, widthSpinner, new Label("×"), heightSpinner);
+    dialog.getDialogPane().setContent(sizeControls);
+    dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+    dialog.getDialogPane().lookupButton(ButtonType.OK).addEventFilter(
+        ActionEvent.ACTION, event -> {
+          if (!hasValidGridSize(widthSpinner) || !hasValidGridSize(heightSpinner)) {
+            dialog.setHeaderText(
+                "Width and height must be whole numbers from 1 to 256.");
+            event.consume();
+          }
+        });
+
+    dialog.showAndWait().ifPresent(result -> {
+      if (result == ButtonType.OK) {
+        pixelCanvas.resizeGrid(
+            Integer.parseInt(widthSpinner.getEditor().getText()),
+            Integer.parseInt(heightSpinner.getEditor().getText()));
+      }
+    });
+    pixelCanvas.requestFocus();
+  }
+
+  private Spinner<Integer> createSizeSpinner(int initialValue) {
+    Spinner<Integer> spinner =
+        new Spinner<>(MIN_GRID_SIZE, MAX_GRID_SIZE, initialValue);
+    spinner.setEditable(true);
+    spinner.setPrefWidth(90);
+    return spinner;
+  }
+
+  private boolean hasValidGridSize(Spinner<Integer> spinner) {
+    try {
+      int value = Integer.parseInt(spinner.getEditor().getText());
+      return value >= MIN_GRID_SIZE && value <= MAX_GRID_SIZE;
+    } catch (NumberFormatException exception) {
+      return false;
+    }
+  }
+
 
   // ==== COLOR HANDLERS ====
 

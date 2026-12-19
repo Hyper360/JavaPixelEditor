@@ -60,12 +60,6 @@ class PixelCanvas extends Canvas {
       if (event.getCode() == KeyCode.G) {
         toggleGrid();
       }
-      if (event.getCode() == KeyCode.EQUALS) {
-        growGrid();
-      }
-      if (event.getCode() == KeyCode.MINUS) {
-        shrinkGrid();
-      }
     });
 
     render();
@@ -166,13 +160,9 @@ class PixelCanvas extends Canvas {
     render();
   }
 
-  public void growGrid() {
-    sheet.changeSize(sheet.getRows() + 1, sheet.getRows() + 1);
-    render();
-  }
-
-  public void shrinkGrid() {
-    sheet.changeSize(sheet.getRows() - 1, sheet.getRows() - 1);
+  public void resizeGrid(int width, int height) {
+    cancelGesture();
+    sheet.changeSize(height, width);
     render();
   }
 
