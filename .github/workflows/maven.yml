@@ -28,4 +28,4 @@ jobs:
           cache: maven
 
       - name: Build and test
-        run: ./mvnw --batch-mode verify
+        run: xvfb-run -a ./mvnw --batch-mode verify
