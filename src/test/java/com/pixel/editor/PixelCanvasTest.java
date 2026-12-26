@@ -22,6 +22,39 @@ class PixelCanvasTest {
     assertTrue(canvas.isGridVisible());
   }
   @Test
+  void resizesWidthAndHeightIndependently() {
+    PixelCanvas canvas = new PixelCanvas();
+    canvas.sheet.changeSize(2, 3);
+    canvas.sheet.drawPixel(1, 2, Color.RED);
+
+    canvas.resizeGrid(4, 2);
+
+    assertEquals(2, canvas.sheet.getRows());
+    assertEquals(4, canvas.sheet.getCols());
+    assertEquals(Color.RED, canvas.sheet.grid[1][2]);
+    assertEquals(Color.TRANSPARENT, canvas.sheet.grid[1][3]);
+
+    canvas.resizeGrid(4, 3);
+
+    assertEquals(3, canvas.sheet.getRows());
+    assertEquals(4, canvas.sheet.getCols());
+    assertEquals(Color.RED, canvas.sheet.grid[1][2]);
+    assertEquals(Color.TRANSPARENT, canvas.sheet.grid[2][2]);
+
+    canvas.resizeGrid(3, 3);
+
+    assertEquals(3, canvas.sheet.getRows());
+    assertEquals(3, canvas.sheet.getCols());
+    assertEquals(Color.RED, canvas.sheet.grid[1][2]);
+
+    canvas.resizeGrid(3, 2);
+
+    assertEquals(2, canvas.sheet.getRows());
+    assertEquals(3, canvas.sheet.getCols());
+    assertEquals(Color.RED, canvas.sheet.grid[1][2]);
+  }
+
+  @Test
   void drawingAndErasingOutsideCanvasLeaveEdgePixelsUnchanged() {
     PixelCanvas canvas = new PixelCanvas();
     canvas.sheet.changeSize(2, 3);
